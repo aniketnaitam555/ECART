@@ -123,7 +123,7 @@ const Profile = () => {
         !!localStorage.getItem("accessToken"),
       );
       const res = await axios.put(
-        `http://localhost:3000/api/v1/user/update/${userId}`,
+        `${import.meta.env.VITE_API_URL}/user/update/${userId}`,
         formData,
         {
           headers: {

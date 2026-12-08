@@ -51,7 +51,7 @@ const Signup = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:3000/api/v1/user/register",
+        `${import.meta.env.VITE_API_URL}/user/register`,
         formData,
         {
           headers: {

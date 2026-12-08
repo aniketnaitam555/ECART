@@ -12,7 +12,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-const API = "http://localhost:3000/api/v1/order";
+const API = `${import.meta.env.VITE_API_URL}/order`;
 
 const MyOrders = () => {
   const navigate = useNavigate();

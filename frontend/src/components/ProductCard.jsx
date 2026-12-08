@@ -40,7 +40,7 @@ const ProductCard = ({ product, onAddToCart }) => {
       setLoading(true);
 
       const response = await axios.post(
-        "http://localhost:3000/api/v1/cart/add",
+        `${import.meta.env.VITE_API_URL}/cart/add`,
         {
           productId: productId,
           quantity: 1,

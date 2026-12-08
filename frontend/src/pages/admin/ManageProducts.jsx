@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-const API = "http://localhost:3000/api/v1/product";
+const API = `${import.meta.env.VITE_API_URL}/product`;
 
 const ManageProducts = () => {
   const [products, setProducts] = useState([]);

@@ -12,7 +12,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API = "http://localhost:3000/api/v1/payment";
+const API = `${import.meta.env.VITE_API_URL}/payment`;
 
 const Checkout = () => {
   const navigate = useNavigate();

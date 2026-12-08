@@ -7,7 +7,9 @@ import { sendOTPMail } from "../emailVerify/sendOTPMail.js";
 
 export const register = async (req, res) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
+    const { firstName, lastName, password } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
+    
     if (!firstName || !lastName || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -134,76 +136,115 @@ export const reVerify = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+
+    // 1. Validate input
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "All fields are required",
+        message: "Email and Password are required",
       });
     }
-    const existingUser = await User.findOne({ email });
+
+    const normalizedEmail = email.trim();
+
+    // 2. Find user (case-insensitive email search)
+    const existingUser = await User.findOne({
+      email: normalizedEmail,
+    }).collation({
+      locale: "en",
+      strength: 2,
+    });
+
     if (!existingUser) {
       return res.status(400).json({
-        status: false,
+        success: false,
         message: "User doesn't exist",
       });
     }
+
+    // 3. Check password
     const isPasswordValid = await bcrypt.compare(
       password,
       existingUser.password,
     );
+
     if (!isPasswordValid) {
       return res.status(400).json({
         success: false,
         message: "Invalid Credentials",
       });
     }
-    if (existingUser.isVerified === false) {
-      return res.status(400).json({
+
+    // 4. Check email verification
+    if (!existingUser.isVerified) {
+      return res.status(403).json({
         success: false,
-        messsage: "Verify your account then login",
+        message: "Verify your account then login",
       });
     }
-    // ADD BLOCKED USER CHECK HERE
-    const user = await User.findOne({ email });
-    if (user.isBlocked) {
+
+    // 5. Check blocked user
+    if (existingUser.isBlocked) {
       return res.status(403).json({
         success: false,
         message: "Your account has been blocked. Contact administrator.",
       });
     }
-    //generate token
 
+    // 6. Check JWT secret
+    if (!process.env.SECRET_KEY) {
+      throw new Error("SECRET_KEY is missing");
+    }
+
+    // 7. Generate tokens
     const accessToken = jwt.sign(
       { id: existingUser._id },
       process.env.SECRET_KEY,
       { expiresIn: "1d" },
     );
+
     const refreshToken = jwt.sign(
       { id: existingUser._id },
       process.env.SECRET_KEY,
       { expiresIn: "10d" },
     );
 
-    ((existingUser.isLoggedIn = true), await existingUser.save());
+    // 8. Update login status
+    existingUser.isLoggedIn = true;
+    await existingUser.save();
 
-    //Check for existing session and delete it
-    const existingSession = await Session.findOne({ userId: existingUser._id });
-    if (existingSession) {
-      await Session.deleteOne({ userId: existingUser._id });
-    }
-    //Create a new session for the user
-    await Session.create({ userId: existingUser._id });
+    // 9. Remove previous session
+    await Session.deleteMany({
+      userId: existingUser._id,
+    });
+
+    // 10. Create new session
+    await Session.create({
+      userId: existingUser._id,
+    });
+
+    // 11. Remove sensitive fields from response
+    const safeUser = existingUser.toObject();
+
+    delete safeUser.password;
+    delete safeUser.token;
+    delete safeUser.otp;
+    delete safeUser.otpExpiry;
+
+    // 12. Send response
     return res.status(200).json({
       success: true,
       message: `Welcome back ${existingUser.firstName}`,
-      user: existingUser,
+      user: safeUser,
       accessToken,
       refreshToken,
     });
   } catch (error) {
+    console.error("LOGIN ERROR:", error);
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Login failed",
     });
   }
 };

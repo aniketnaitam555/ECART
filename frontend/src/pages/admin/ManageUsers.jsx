@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-const API = "http://localhost:3000/api/v1/admin";
+const API = `${import.meta.env.VITE_API_URL}/admin`;
 
 const ManageUsers = () => {
   const [users, setUsers] = useState([]);

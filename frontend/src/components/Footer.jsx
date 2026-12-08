@@ -19,7 +19,7 @@ const Footer = () => {
       setSubscribing(true);
 
       const response = await axios.post(
-        "http://localhost:3000/api/v1/newsletter/subscribe",
+        `${import.meta.env.VITE_API_URL}/newsletter/subscribe`,
         { email },
       );
 

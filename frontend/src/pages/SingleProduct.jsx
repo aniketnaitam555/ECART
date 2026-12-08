@@ -22,7 +22,7 @@ const SingleProduct = () => {
         setLoading(true);
 
         const response = await axios.get(
-          `http://localhost:3000/api/v1/product/getproduct/${id}`,
+          `${import.meta.env.VITE_API_URL}/product/getproduct/${id}`,
         );
 
         setProduct(response.data.product);
@@ -51,7 +51,7 @@ const SingleProduct = () => {
       setCartLoading(true);
 
       const response = await axios.post(
-        "http://localhost:3000/api/v1/cart/add",
+        `${import.meta.env.VITE_API_URL}/cart/add`,
         {
           productId: product._id,
           quantity: quantity,

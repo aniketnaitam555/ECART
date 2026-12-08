@@ -13,7 +13,7 @@ const AdminProduct = () => {
       setLoading(true);
 
       const res = await axios.get(
-        "http://localhost:3000/api/v1/product/getallproducts"
+        `${import.meta.env.VITE_API_URL}/product/getallproducts`
       );
 
       setProducts(res.data.products || []);
@@ -38,7 +38,7 @@ const AdminProduct = () => {
       const token = localStorage.getItem("accessToken");
 
       const res = await axios.delete(
-        `http://localhost:3000/api/v1/product/deleteproduct/${id}`,
+        `${import.meta.env.VITE_API_URL}/product/deleteproduct/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

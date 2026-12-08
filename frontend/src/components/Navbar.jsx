@@ -31,7 +31,7 @@ const Navbar = () => {
         return;
       }
 
-      const res = await axios.get("http://localhost:3000/api/v1/cart", {
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/cart`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -77,7 +77,7 @@ const Navbar = () => {
 
       if (token) {
         await axios.post(
-          "http://localhost:3000/api/v1/user/logout",
+          `${import.meta.env.VITE_API_URL}/user/logout`,
           {},
           {
             headers: {

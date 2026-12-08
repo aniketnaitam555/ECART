@@ -21,7 +21,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "../redux/userSlice";
 
-const API_URL = "http://localhost:3000/api/v1/product/getallproducts";
+const API_URL = `${import.meta.env.VITE_API_URL}/product/getallproducts`;
 
 const Products = () => {
   // Products
@@ -186,7 +186,7 @@ const Products = () => {
 
       if (token) {
         await axios.post(
-          "http://localhost:3000/api/v1/user/logout",
+          `${import.meta.env.VITE_API_URL}/user/logout`,
           {},
           {
             headers: {

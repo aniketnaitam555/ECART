@@ -12,7 +12,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 
-const API = "http://localhost:3000/api/v1/admin";
+const API = `${import.meta.env.VITE_API_URL}/admin`;
 
 const ManageOrders = () => {
   const [orders, setOrders] = useState([]);

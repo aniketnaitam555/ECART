@@ -26,7 +26,7 @@ const AdminSales = () => {
       const token = localStorage.getItem("accessToken");
 
       const res = await axios.get(
-        "http://localhost:3000/api/v1/order/admin/sales",
+        `${import.meta.env.VITE_API_URL}/order/admin/sales`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

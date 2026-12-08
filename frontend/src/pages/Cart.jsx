@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
-const API = "http://localhost:3000/api/v1/cart";
+const API = `${import.meta.env.VITE_API_URL}/cart`;
 
 const Cart = () => {
   const [cart, setCart] = useState([]);

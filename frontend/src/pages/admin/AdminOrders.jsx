@@ -3,7 +3,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { ShoppingBag, RefreshCw, Loader2 } from "lucide-react";
 
-const API = "http://localhost:3000/api/v1/order";
+const API = `${import.meta.env.VITE_API_URL}/order`;
 
 const AdminOrders = () => {
   const [orders, setOrders] = useState([]);
