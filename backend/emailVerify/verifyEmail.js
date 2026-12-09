@@ -29,7 +29,7 @@ export const verifySMTP = async () => {
 };
 
 // Send verification email
-export const sendVerificationEmail = async (email, link) => {
+export const verifyEmail = async (email, link) => {
   try {
     const info = await transporter.sendMail({
       from: `"ECART" <${process.env.EMAIL_FROM}>`,

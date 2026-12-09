@@ -5,6 +5,7 @@ import { verifyEmail } from "../emailVerify/verifyEmail.js";
 import { Session } from "../models/sessionModel.js";
 import { sendOTPMail } from "../emailVerify/sendOTPMail.js";
 
+
 export const register = async (req, res) => {
   try {
     const { firstName, lastName, password } = req.body;
@@ -16,6 +17,7 @@ export const register = async (req, res) => {
         message: "All fields are required",
       });
     }
+
     if (!process.env.SECRET_KEY) {
       throw new Error("SECRET_KEY is missing");
     }
@@ -30,9 +32,11 @@ export const register = async (req, res) => {
           : "Account already registered. Please resend verification email.",
       });
     }
-    // hashed password before user password saved
+
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Create user
     const newUser = await User.create({
       firstName,
       lastName,
@@ -40,35 +44,54 @@ export const register = async (req, res) => {
       password: hashedPassword,
       isVerified: false,
     });
-    // token generated before user save in email
-    const token = jwt.sign({ id: newUser._id }, process.env.SECRET_KEY, {
-      expiresIn: "1d",
-    });
-    newUser.token = token;
+
+    // Generate verification token
+    const verificationToken = jwt.sign(
+      { id: newUser._id },
+      process.env.SECRET_KEY,
+      { expiresIn: "1d" }
+    );
+
+    // Save token
+    newUser.token = verificationToken;
     await newUser.save();
 
-    // Send verification email only once
-    verifyEmail(token, email)
-      .then(() => {
-        console.log("Registration verification email delivered");
-      })
-      .catch((error) => {
-        console.error("Background verification email failed:", error);
-      });
+    // Create verification link
+    const verificationLink =
+      `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
 
-    // Respond immediately without waiting for SMTP
+    // Send verification email
+    const emailSent = await verifyEmail(
+      newUser.email,
+      verificationLink
+    );
+
+    if (!emailSent) {
+      console.error("Verification email could not be sent");
+
+      return res.status(201).json({
+        success: true,
+        emailSent: false,
+        message:
+          "Account created successfully, but verification email could not be sent. Please resend verification email.",
+      });
+    }
+
+    console.log("Registration verification email delivered");
+
     return res.status(201).json({
       success: true,
+      emailSent: true,
       message:
-        "Account created successfully. Verification email is being sent. Please check your inbox.",
+        "Account created successfully. Please check your email to verify your account.",
     });
+
   } catch (error) {
     console.error("REGISTER ERROR:", error);
 
     return res.status(500).json({
       success: false,
-      message:
-        "Registration completed or pending, but verification email could not be sent. Please try resending it.",
+      message: "Registration failed. Please try again.",
     });
   }
 };
@@ -137,6 +160,7 @@ export const verify = async (req, res) => {
 
 
 
+
 export const reVerify = async (req, res) => {
   try {
     const email = req.body.email?.trim().toLowerCase();
@@ -168,27 +192,44 @@ export const reVerify = async (req, res) => {
       throw new Error("SECRET_KEY is missing");
     }
 
-    const token = jwt.sign(
+    // Generate new verification token
+    const verificationToken = jwt.sign(
       { id: user._id },
       process.env.SECRET_KEY,
       { expiresIn: "1d" }
     );
 
-    user.token = token;
+    // Save new token
+    user.token = verificationToken;
     await user.save();
 
-    // Send email in background
-    verifyEmail(token, email)
-      .then(() => {
-        console.log("Resend verification email delivered");
-      })
-      .catch((error) => {
-        console.error("Resend verification failed:", error);
+    // Generate verification link
+    const verificationLink =
+      `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
+
+    // Send verification email
+    const emailSent = await verifyEmail(
+      user.email,
+      verificationLink
+    );
+
+    if (!emailSent) {
+      console.error("Resend verification email failed");
+
+      return res.status(503).json({
+        success: false,
+        message:
+          "Unable to send verification email. Please try again later.",
       });
+    }
+
+    console.log("Resend verification email delivered");
 
     return res.status(200).json({
       success: true,
-      message: "Verification email is being sent. Please check your inbox.",
+      emailSent: true,
+      message:
+        "Verification email sent successfully. Please check your inbox.",
     });
 
   } catch (error) {
@@ -200,6 +241,7 @@ export const reVerify = async (req, res) => {
     });
   }
 };
+
 
 
 

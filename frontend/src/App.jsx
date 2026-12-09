@@ -60,7 +60,7 @@ const router = createBrowserRouter([
     element: <Verify />,
   },
   {
-    path: "/verify/:token",
+    path: "/verify-email/:token",
     element: <VerifyEmail />,
   },
 
