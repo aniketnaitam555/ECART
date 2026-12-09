@@ -1,44 +1,76 @@
 
-import transporter from "./mailer.js";
+import nodemailer from "nodemailer";
 
-export const verifyEmail = async (token, email) => {
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT || 2525),
+  secure: false,
+
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
+
+  connectionTimeout: 20000,
+  greetingTimeout: 20000,
+  socketTimeout: 30000,
+});
+
+// Verify SMTP connection
+export const verifySMTP = async () => {
   try {
-    const frontendURL = process.env.FRONTEND_URL;
+    await transporter.verify();
+    console.log("EMAIL SMTP CONNECTED SUCCESSFULLY");
+    return true;
+  } catch (error) {
+    console.error("SMTP CONNECTION ERROR:", error);
+    return false;
+  }
+};
 
-    if (!frontendURL) {
-      throw new Error("FRONTEND_URL is missing");
-    }
-
-    const verificationLink =
-      `${frontendURL.replace(/\/$/, "")}/verify/${encodeURIComponent(token)}`;
-
+// Send verification email
+export const sendVerificationEmail = async (email, link) => {
+  try {
     const info = await transporter.sendMail({
-      from: `"ECART Support" <${process.env.MAIL_USER}>`,
+      from: `"ECART" <${process.env.EMAIL_FROM}>`,
       to: email,
-      subject: "Verify Your ECART Email Address",
-
-      text: `Please verify your ECART account: ${verificationLink}`,
+      subject: "Verify Your ECART Account",
 
       html: `
-        <div style="font-family:Arial;padding:25px;">
+        <div style="font-family:Arial;padding:25px">
           <h2>Welcome to ECART!</h2>
+
+          <p>Thank you for registering.</p>
+
           <p>Please verify your email address.</p>
-          <a href="${verificationLink}"
-             style="background:#2563eb;color:white;padding:12px 20px;
-             text-decoration:none;border-radius:5px;">
+
+          <a href="${link}"
+             style="
+               display:inline-block;
+               padding:12px 25px;
+               background:#2563eb;
+               color:white;
+               text-decoration:none;
+               border-radius:6px;
+             ">
              Verify Email
           </a>
-          <p>This link expires in 24 hours.</p>
-          <p>ECART Team</p>
+
+          <p>If you did not create this account,
+          please ignore this email.</p>
+
+          <p>Thank you,<br/>ECART Team</p>
         </div>
       `,
     });
 
-    console.log("Verification Email Sent:", info.messageId);
-    return info;
+    console.log("Verification email sent:", info.messageId);
 
+    return true;
   } catch (error) {
-    console.error("VERIFY EMAIL ERROR:", error.message);
-    throw error;
+    console.error("VERIFY EMAIL ERROR:", error);
+    return false;
   }
 };
+
+export default transporter;
