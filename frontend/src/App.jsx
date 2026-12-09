@@ -5,7 +5,7 @@ import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
-import ReVerify from "./pages/ReVerify";
+import Verify from "./pages/Verify";
 import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
 import Products from "./pages/Products";
@@ -16,10 +16,6 @@ import SingleProduct from "./pages/SingleProduct";
 import AdminSidebar from "./components/AdminSidebar";
 import AdminDashboard from "./pages/AdminDashboard";
 import AddProduct from "./pages/admin/AddProduct";
-import AdminProduct from "./pages/admin/AdminProduct";
-import AdminOrders from "./pages/admin/AdminOrders";
-import AdminSales from "./pages/admin/AdminSales";
-import AdminUsers from "./pages/admin/AdminUsers";
 import ShowUserOrders from "./pages/admin/ShowUserOrders";
 import UserInfo from "./pages/admin/UserInfo";
 import ManageProducts from "./pages/admin/ManageProducts";
@@ -56,11 +52,11 @@ const router = createBrowserRouter([
     element: <Login />,
   },
   {
-    path: "/reverify",
-    element: <ReVerify />,
+    path: "/verify",
+    element: <Verify />,
   },
   {
-    path: "/verify/:token",
+    path: "/verify-email/:token",
     element: <VerifyEmail />,
   },
 

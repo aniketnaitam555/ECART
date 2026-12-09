@@ -26,7 +26,7 @@ import {
 
 const API = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
 
-const ReVerify = () => {
+const Verify = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -62,7 +62,7 @@ const ReVerify = () => {
       setEmailSent(false);
 
       const response = await axios.post(
-        `${API}/user/reverify`,
+        `${API}/user/verify`,
         {
           email: normalizedEmail,
         },
@@ -219,4 +219,4 @@ const ReVerify = () => {
   );
 };
 
-export default ReVerify;
+export default Verify;
