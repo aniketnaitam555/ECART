@@ -1,5 +1,4 @@
 import { useState } from "react";
-
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +20,7 @@ import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setUser } from "@/redux/userSlice";
 
-export const Login = () => {
+const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -33,7 +32,8 @@ export const Login = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  // Handle Input Changes
+  const API = import.meta.env.VITE_API_URL;
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -43,45 +43,53 @@ export const Login = () => {
     }));
   };
 
-  // Login Submit Handler
   const submitHandler = async (e) => {
     e.preventDefault();
 
-    if (!formData.email.trim() || !formData.password) {
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password;
+
+    if (!email || !password.trim()) {
       toast.error("Please enter email and password");
       return;
     }
 
-    setLoading(true);
-
     try {
+      setLoading(true);
+
       const res = await axios.post(
-        `${import.meta.env.VITE_API_URL}/user/login`,
+        `${API}/user/login`,
         {
-          email: formData.email.trim(),
-          password: formData.password,
+          email,
+          password,
         },
         {
           withCredentials: true,
         },
       );
 
-      console.log("Login Response:", res.data);
-
       if (res.data.success) {
-        // Store user in Redux
+        // Save user information in Redux
         dispatch(setUser(res.data.user));
 
-        // Store access token
-        localStorage.setItem("accessToken", res.data.accessToken);
+        // Save access token
+        if (res.data.accessToken) {
+          localStorage.setItem("accessToken", res.data.accessToken);
+        }
 
-        toast.success(res.data.message || "Login successful");
+        toast.success(res.data.message || "Login successful!");
 
         navigate("/");
       } else {
         toast.error(res.data.message || "Login failed");
       }
     } catch (error) {
+      console.error("Login Error:", error.response?.data || error);
+
+      const status = error.response?.status;
+      const data = error.response?.data;
+
+      // Email verification required
       if (
         error.response?.status === 403 &&
         error.response?.data?.needsVerification
@@ -95,16 +103,25 @@ export const Login = () => {
         return;
       }
 
-      toast.error(error.response?.data?.message || "Login failed");
+      if (status === 401) {
+        toast.error(data?.message || "Invalid email or password");
+      } else if (status === 404) {
+        toast.error(data?.message || "User not found");
+      } else if (status >= 500) {
+        toast.error("Server error. Please try again later.");
+      } else {
+        toast.error(data?.message || "Login failed");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-pink-200">
+    <div className="flex justify-center items-center min-h-screen bg-pink-200 px-4 py-8">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Login to your account</CardTitle>
-
           <CardDescription>
             Enter your email and password to login
           </CardDescription>
@@ -122,6 +139,7 @@ export const Login = () => {
                 placeholder="john@example.com"
                 value={formData.email}
                 onChange={handleChange}
+                autoComplete="email"
                 required
               />
             </div>
@@ -137,20 +155,23 @@ export const Login = () => {
                   value={formData.password}
                   onChange={handleChange}
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  className="pr-12"
                   required
                 />
 
-                {showPassword ? (
-                  <EyeOff
-                    onClick={() => setShowPassword(false)}
-                    className="w-5 h-5 text-gray-700 absolute right-5 top-2.5 cursor-pointer"
-                  />
-                ) : (
-                  <Eye
-                    onClick={() => setShowPassword(true)}
-                    className="w-5 h-5 text-gray-700 absolute right-5 top-2.5 cursor-pointer"
-                  />
-                )}
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-2.5 text-gray-700"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -158,7 +179,7 @@ export const Login = () => {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Please wait
+                  Please wait...
                 </>
               ) : (
                 "Login"
@@ -170,10 +191,7 @@ export const Login = () => {
         <CardFooter className="flex-col gap-2">
           <p className="text-gray-700 text-sm">
             Don't have an account?{" "}
-            <Link
-              to="/signup"
-              className="hover:underline cursor-pointer text-pink-600"
-            >
+            <Link to="/signup" className="hover:underline text-pink-600">
               Signup
             </Link>
           </p>

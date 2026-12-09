@@ -5,7 +5,7 @@ import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
 import Login from "./pages/Login";
-import Verify from "./pages/Verify";
+import ReVerify from "./pages/ReVerify";
 import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
 import Products from "./pages/Products";
@@ -56,11 +56,11 @@ const router = createBrowserRouter([
     element: <Login />,
   },
   {
-    path: "/verify",
-    element: <Verify />,
+    path: "/reverify",
+    element: <ReVerify />,
   },
   {
-    path: "/verify-email/:token",
+    path: "/verify/:token",
     element: <VerifyEmail />,
   },
 

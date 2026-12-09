@@ -1,3 +1,4 @@
+
 import axios from "axios";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
@@ -15,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-const API = `${import.meta.env.VITE_API_URL}`;
+const API = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
 
 const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -30,7 +31,6 @@ const Signup = () => {
 
   const navigate = useNavigate();
 
-  // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -40,29 +40,50 @@ const Signup = () => {
     }));
   };
 
-  // Handle signup
   const submitHandler = async (e) => {
     e.preventDefault();
+
+    if (!API) {
+      toast.error("API URL is missing. Please check your frontend environment variables.");
+      return;
+    }
 
     try {
       setLoading(true);
 
-      const res = await axios.post(`${API}/user/register`, formData, {
-        withCredentials: true,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const payload = {
+        ...formData,
+        email: formData.email.trim().toLowerCase(),
+      };
+
+      const res = await axios.post(
+        `${API}/user/register`,
+        payload,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
 
       if (res.data.success) {
-        toast.success(
-          res.data.message ||
-            "Registration successful! Please verify your email",
-        );
+        if (res.data.emailSent === true) {
+          toast.success(
+            "Account created! Please check your email and verify your account."
+          );
+        } else {
+          toast.warning(
+            "Account created, but verification email was not sent. Please resend verification email."
+          );
+        }
 
         navigate("/login", {
           replace: true,
-          state: { email: formData.email, needsVerification: true },
+          state: {
+            email: payload.email,
+            needsVerification: true,
+            emailSent: res.data.emailSent,
+          },
         });
       } else {
         toast.error(res.data.message || "Signup failed");
@@ -73,8 +94,7 @@ const Signup = () => {
 
       toast.error(
         error.response?.data?.message ||
-          error.message ||
-          "Unable to register. Please try again.",
+          "Unable to register. Please try again."
       );
     } finally {
       setLoading(false);
@@ -93,11 +113,9 @@ const Signup = () => {
           </CardHeader>
 
           <CardContent className="space-y-4">
-            {/* First Name & Last Name */}
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="firstName">First Name</Label>
-
                 <Input
                   id="firstName"
                   name="firstName"
@@ -111,7 +129,6 @@ const Signup = () => {
 
               <div className="grid gap-2">
                 <Label htmlFor="lastName">Last Name</Label>
-
                 <Input
                   id="lastName"
                   name="lastName"
@@ -124,10 +141,8 @@ const Signup = () => {
               </div>
             </div>
 
-            {/* Email */}
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
-
               <Input
                 id="email"
                 name="email"
@@ -139,7 +154,6 @@ const Signup = () => {
               />
             </div>
 
-            {/* Password */}
             <div className="grid gap-2">
               <Label htmlFor="password">Password</Label>
 
@@ -152,6 +166,7 @@ const Signup = () => {
                   onChange={handleChange}
                   type={showPassword ? "text" : "password"}
                   required
+                  minLength={6}
                   className="pr-12"
                 />
 
@@ -170,7 +185,6 @@ const Signup = () => {
             </div>
           </CardContent>
 
-          {/* Signup Button */}
           <CardFooter className="flex flex-col gap-3">
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? (

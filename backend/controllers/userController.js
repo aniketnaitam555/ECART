@@ -161,6 +161,7 @@ export const verify = async (req, res) => {
 
 
 
+
 export const reVerify = async (req, res) => {
   try {
     const email = req.body.email?.trim().toLowerCase();
@@ -188,24 +189,27 @@ export const reVerify = async (req, res) => {
       });
     }
 
-    if (!process.env.SECRET_KEY) {
-      throw new Error("SECRET_KEY is missing");
+    if (!process.env.SECRET_KEY || !process.env.FRONTEND_URL) {
+      throw new Error("SECRET_KEY or FRONTEND_URL is missing");
     }
 
-    // Generate new verification token
+    // Generate new token
     const verificationToken = jwt.sign(
       { id: user._id },
       process.env.SECRET_KEY,
       { expiresIn: "1d" }
     );
 
-    // Save new token
+    const frontendURL = process.env.FRONTEND_URL.replace(/\/+$/, "");
+
+    const verificationLink =
+      `${frontendURL}/verify-email/${verificationToken}`;
+
+    // Save old token in case email sending fails
+    const oldToken = user.token;
+
     user.token = verificationToken;
     await user.save();
-
-    // Generate verification link
-    const verificationLink =
-      `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
 
     // Send verification email
     const emailSent = await verifyEmail(
@@ -214,22 +218,20 @@ export const reVerify = async (req, res) => {
     );
 
     if (!emailSent) {
-      console.error("Resend verification email failed");
+      user.token = oldToken;
+      await user.save();
 
       return res.status(503).json({
         success: false,
-        message:
-          "Unable to send verification email. Please try again later.",
+        emailSent: false,
+        message: "Unable to send verification email. Please try again.",
       });
     }
-
-    console.log("Resend verification email delivered");
 
     return res.status(200).json({
       success: true,
       emailSent: true,
-      message:
-        "Verification email sent successfully. Please check your inbox.",
+      message: "Verification email sent successfully.",
     });
 
   } catch (error) {
@@ -237,10 +239,11 @@ export const reVerify = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to resend verification email",
+      message: "Unable to resend verification email.",
     });
   }
 };
+
 
 
 
