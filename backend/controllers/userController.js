@@ -20,7 +20,7 @@ export const register = async (req, res) => {
       throw new Error("SECRET_KEY is missing");
     }
 
-      const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email });
 
     if (existingUser) {
       return res.status(400).json({
@@ -45,15 +45,23 @@ export const register = async (req, res) => {
       expiresIn: "1d",
     });
     newUser.token = token;
-await newUser.save();
+    await newUser.save();
 
-// Send verification email only once
-await verifyEmail(token, email);
+    // Send verification email only once
+    verifyEmail(token, email)
+      .then(() => {
+        console.log("Registration verification email delivered");
+      })
+      .catch((error) => {
+        console.error("Background verification email failed:", error);
+      });
 
-return res.status(201).json({
-  success: true,
-  message: "Registration successful! Please check your email.",
-});
+    // Respond immediately without waiting for SMTP
+    return res.status(201).json({
+      success: true,
+      message:
+        "Account created successfully. Verification email is being sent. Please check your inbox.",
+    });
   } catch (error) {
     console.error("REGISTER ERROR:", error);
 
