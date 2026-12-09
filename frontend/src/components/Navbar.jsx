@@ -1,31 +1,39 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+
 import {
   ShoppingCart,
   LogOut,
   Home,
   Package,
   LayoutDashboard,
+  ClipboardList,
 } from "lucide-react";
+
 import { setUser } from "@/redux/userSlice";
 import ecartLogo from "../assets/ecart.png";
-import { NavLink } from "react-router-dom";
-
 
 const Navbar = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const userState = useSelector((state) => state.user);
-  const user = userState?.user ?? null;
+  // REDUX USER
+  const user = useSelector((state) => state.user?.user ?? null);
 
   const [cartCount, setCartCount] = useState(0);
 
-  // CHECK ADMIN
-  const isAdmin =
-    user?.role?.toLowerCase() === "admin" || user?.isAdmin === true;
+  // USER ROLE
+  const role = String(user?.role || "user").toLowerCase();
+
+  const isAdmin = role === "admin";
+  const isNormalUser = Boolean(user) && !isAdmin;
+  // NAVLINK STYLE
+  const navStyle = ({ isActive }) =>
+    `flex items-center gap-1.5 font-medium transition whitespace-nowrap ${
+      isActive ? "text-green-600" : "text-gray-800 hover:text-pink-600"
+    }`;
 
   // FETCH CART COUNT
   const fetchCartCount = async () => {
@@ -105,7 +113,7 @@ const Navbar = () => {
   };
 
   return (
-    <nav className="w-full bg-white border-b border-gray-100 shadow-sm bg-linear-to-r from-blue-150 via-indigo-200 to-purple-250">
+    <nav className="w-full bg-white border-b border-gray-100 shadow-sm bg-linear-to-r from-blue-100 via-indigo-100 to-purple-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
         <div className="flex items-center justify-between gap-4">
           {/* LOGO */}
@@ -118,57 +126,58 @@ const Navbar = () => {
           </Link>
 
           {/* NAVIGATION */}
-          <div className="flex items-center gap-3 sm:gap-6">
+          <div className="flex items-center gap-3 sm:gap-6 overflow-x-auto">
             {/* HOME */}
-            <Link
-              to="/"
-              className="flex items-center gap-1.5 text-green-600 hover:text-pink-600 font-medium transition"
-            >
+            <NavLink to="/" className={navStyle}>
               <Home size={18} className="hidden sm:block" />
               <span>Home</span>
-            </Link>
+            </NavLink>
 
             {/* PRODUCTS */}
-            <Link
-              to="/products"
-              className="flex items-center gap-1.5 text-gray-800 hover:text-pink-600 font-medium transition"
-            >
+            <NavLink to="/products" className={navStyle}>
               <Package size={18} className="hidden sm:block" />
               <span>Products</span>
-            </Link>
+            </NavLink>
 
-            {/* My Orders - Only for normal users */}
-            {user && user.role !== "admin" && (
-              <NavLink to="/my-orders">My Orders</NavLink>
+            {/* MY ORDERS - NORMAL USER */}
+            {isNormalUser && (
+              <NavLink
+                to="/my-orders"
+                className={({ isActive }) =>
+                  `font-medium whitespace-nowrap transition ${
+                    isActive
+                      ? "text-green-600"
+                      : "text-gray-800 hover:text-pink-600"
+                  }`
+                }
+              >
+                <span>My Orders</span>
+              </NavLink>
             )}
 
             {/* ADMIN DASHBOARD */}
             {isAdmin && (
-              <Link
-                to="/admin/dashboard"
-                className="flex items-center gap-1.5 text-gray-800 hover:text-pink-600 font-medium transition"
-              >
+              <NavLink to="/admin" className={navStyle}>
                 <LayoutDashboard size={18} className="hidden sm:block" />
                 <span>Dashboard</span>
-              </Link>
+              </NavLink>
             )}
 
             {/* CART */}
-            <Link
+            <NavLink
               to="/cart"
-              className="relative flex items-center gap-2 text-gray-800 hover:text-pink-600 transition"
+              className={`relative ${navStyle({ isActive: false })}`}
             >
               <ShoppingCart size={22} />
 
-              <span className="hidden sm:inline font-medium">Cart</span>
+              <span className="hidden sm:inline">Cart</span>
 
-              {/* CART BADGE */}
               {cartCount > 0 && (
                 <span className="absolute -top-2 -right-3 bg-pink-600 text-white text-[10px] font-bold min-w-5 h-5 px-1 rounded-full flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
-            </Link>
+            </NavLink>
 
             {/* USER + LOGOUT */}
             {user ? (
@@ -177,7 +186,6 @@ const Navbar = () => {
                   Hello, {user.firstName || "User"}
                 </span>
 
-                {/* LOGOUT */}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -188,10 +196,9 @@ const Navbar = () => {
                 </button>
               </div>
             ) : (
-              /* LOGIN */
               <Link
                 to="/login"
-                className="border border-pink-600 text-pink-600 px-4 py-2 rounded-full hover:bg-pink-600 hover:text-white transition"
+                className="border border-pink-600 text-pink-600 px-4 py-2 rounded-full hover:bg-pink-600 hover:text-white transition whitespace-nowrap"
               >
                 Login
               </Link>
