@@ -7,13 +7,16 @@ import isAdmin from "../middlewares/isAdmin.js"
 const router = express.Router()
 
 router.post('/register',register)
-router.post('/verify',verify)
+router.post('/verify/:token',verify)
 router.post('/reverify',reVerify)
+
 router.post('/login',login)
 router.post('/logout',isAuthenticated,logout) 
+
 router.post('/forgotpassword',forgotPassword) 
 router.post('/verifyotp/:email',verifyOTP) 
-router.post('/changepassword/:email',changePassword) 
+router.post('/changepassword/:email',changePassword)
+ 
 router.get('/allusers',isAuthenticated,isAdmin,allUsers) 
 router.get('/getuser/:userId',getUserById) 
 router.put('/update/:id', isAuthenticated, singleUpload, updateUser)

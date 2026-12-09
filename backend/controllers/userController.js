@@ -73,54 +73,69 @@ export const register = async (req, res) => {
   }
 };
 
+
+
 export const verify = async (req, res) => {
   try {
-    const authHeader = req.headers.authorization; // header in postman with auth required
+    const { token } = req.params;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       return res.status(400).json({
         success: false,
-        message: "Authorization token is missing or invalid",
+        message: "Verification token is missing",
       });
     }
-    const token = authHeader.split(" ")[1]; // [Bearer , sjhfihrhgrjgrhgg]
 
-    let decoded;
-    try {
-      decoded = jwt.verify(token, process.env.SECRET_KEY);
-    } catch (error) {
-      if (error.name === "TokenExpiredError") {
-        return res.status(400).json({
-          success: false,
-          message: "The registration token has expired",
-        });
-      }
-      return res.status(400).json({
-        success: false,
-        message: "Token Verification failed",
-      });
-    }
+    const decoded = jwt.verify(token, process.env.SECRET_KEY);
+
     const user = await User.findById(decoded.id);
+
     if (!user) {
-      return res.status(400).json({
+      return res.status(404).json({
         success: false,
         message: "User not found",
       });
     }
-    user.token = null;
+
+    if (user.isVerified) {
+      return res.status(200).json({
+        success: true,
+        message: "Email already verified. Please login.",
+      });
+    }
+
+    if (user.token !== token) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired verification link. Please resend verification email.",
+      });
+    }
+
     user.isVerified = true;
+    user.token = null;
+
     await user.save();
+
     return res.status(200).json({
       success: true,
-      message: "Email verified successfully",
+      message: "Email verified successfully. You can now login.",
     });
+
   } catch (error) {
-    return res.status(500).json({
+    console.error("VERIFY ERROR:", error);
+
+    return res.status(400).json({
       success: false,
-      message: error.message,
+      message:
+        error.name === "TokenExpiredError"
+          ? "Verification link expired. Please resend verification email."
+          : "Invalid verification link.",
     });
   }
 };
+
+
+
 
 export const reVerify = async (req, res) => {
   try {
@@ -136,11 +151,12 @@ export const reVerify = async (req, res) => {
     const user = await User.findOne({ email });
 
     if (!user) {
-      return res.status(400).json({
+      return res.status(404).json({
         success: false,
         message: "User not found",
       });
     }
+
     if (user.isVerified) {
       return res.status(400).json({
         success: false,
@@ -148,28 +164,43 @@ export const reVerify = async (req, res) => {
       });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.SECRET_KEY, {
-      expiresIn: "1d",
-    });
+    if (!process.env.SECRET_KEY) {
+      throw new Error("SECRET_KEY is missing");
+    }
+
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.SECRET_KEY,
+      { expiresIn: "1d" }
+    );
 
     user.token = token;
     await user.save();
 
-    await verifyEmail(token, email);
+    // Send email in background
+    verifyEmail(token, email)
+      .then(() => {
+        console.log("Resend verification email delivered");
+      })
+      .catch((error) => {
+        console.error("Resend verification failed:", error);
+      });
 
     return res.status(200).json({
       success: true,
-      message: "Verification email sent successfully",
+      message: "Verification email is being sent. Please check your inbox.",
     });
+
   } catch (error) {
     console.error("REVERIFY ERROR:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Unable to send verification email",
+      message: "Unable to resend verification email",
     });
   }
 };
+
 
 export const login = async (req, res) => {
   try {
@@ -316,7 +347,7 @@ export const forgotPassword = async (req, res) => {
       });
     }
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); //10 mins
+    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); //10 mins
     user.otp = otp;
     user.otpExpiry = otpExpiry;
 
@@ -335,55 +366,70 @@ export const forgotPassword = async (req, res) => {
   }
 };
 
+
 export const verifyOTP = async (req, res) => {
   try {
     const { otp } = req.body;
-    const email = req.params.email;
+    const email = req.params.email?.trim().toLowerCase();
+
     if (!otp) {
-      return res.ststus(400).json({
+      return res.status(400).json({
         success: false,
         message: "OTP is required",
       });
     }
+
     const user = await User.findOne({ email });
+
     if (!user) {
-      return res.status(400).json({
-        status: false,
-        message: "User nor found",
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
       });
     }
+
     if (!user.otp || !user.otpExpiry) {
       return res.status(400).json({
-        status: false,
-        message: "OTp is not generated or already verified ",
+        success: false,
+        message: "OTP not generated or already verified",
       });
     }
+
     if (user.otpExpiry < new Date()) {
       return res.status(400).json({
-        status: false,
-        message: "OTP is expired please request for new OTP ",
+        success: false,
+        message: "OTP expired. Please request a new OTP.",
       });
     }
-    if (otp !== user.otp) {
+
+    if (String(otp).trim() !== String(user.otp)) {
       return res.status(400).json({
-        status: false,
-        message: "OTp is invalid",
+        success: false,
+        message: "Invalid OTP",
       });
     }
+
+    // OTP is for password recovery, not signup verification
     user.otp = null;
     user.otpExpiry = null;
+
     await user.save();
+
     return res.status(200).json({
-      status: true,
-      message: "OTp verified Successfully",
+      success: true,
+      message: "OTP verified successfully",
     });
+
   } catch (error) {
+    console.error("VERIFY OTP ERROR:", error);
+
     return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
+
 
 export const changePassword = async (req, res) => {
   try {
