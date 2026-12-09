@@ -1,9 +1,9 @@
 import { User } from "../models/userModel.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { verifyEmail } from "../emailVerify/verifyEmail.js";
 import { Session } from "../models/sessionModel.js";
-import { sendOTPMail } from "../emailVerify/sendOTPMail.js";
+import { sendOTPMail } from "../emailVerification/sendOTPMail.js";
+import { sendVerificationEmail } from "../utils/sendEmail.js";
 
 
 export const register = async (req, res) => {
@@ -18,8 +18,8 @@ export const register = async (req, res) => {
       });
     }
 
-    if (!process.env.SECRET_KEY) {
-      throw new Error("SECRET_KEY is missing");
+    if (!process.env.SECRET_KEY || !process.env.FRONTEND_URL) {
+      throw new Error("SECRET_KEY or FRONTEND_URL is missing");
     }
 
     const existingUser = await User.findOne({ email });
@@ -52,22 +52,37 @@ export const register = async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    // Save token
+    // Save verification token
     newUser.token = verificationToken;
     await newUser.save();
 
-    // Create verification link
+    // Generate frontend verification URL
+    const frontendURL = process.env.FRONTEND_URL.replace(/\/+$/, "");
+
     const verificationLink =
-      `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
+      `${frontendURL}/verify-email/${verificationToken}`;
 
-    // Send verification email
-    const emailSent = await verifyEmail(
-      newUser.email,
-      verificationLink
-    );
+    // Send email using BREVO
+    try {
+      const emailResponse = await sendVerificationEmail(
+        newUser.email,
+        verificationLink
+      );
 
-    if (!emailSent) {
-      console.error("Verification email could not be sent");
+      console.log("Brevo email response:", emailResponse);
+
+      return res.status(201).json({
+        success: true,
+        emailSent: true,
+        message:
+          "Account created successfully. Please check your email to verify your account.",
+      });
+
+    } catch (emailError) {
+      console.error(
+        "BREVO REGISTER EMAIL ERROR:",
+        emailError.response?.data || emailError.message
+      );
 
       return res.status(201).json({
         success: true,
@@ -77,25 +92,15 @@ export const register = async (req, res) => {
       });
     }
 
-    console.log("Registration verification email delivered");
-
-    return res.status(201).json({
-      success: true,
-      emailSent: true,
-      message:
-        "Account created successfully. Please check your email to verify your account.",
-    });
-
   } catch (error) {
     console.error("REGISTER ERROR:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Registration failed. Please try again.",
+      message: error.message || "Registration failed",
     });
   }
 };
-
 
 
 export const verify = async (req, res) => {
@@ -130,7 +135,8 @@ export const verify = async (req, res) => {
     if (user.token !== token) {
       return res.status(400).json({
         success: false,
-        message: "Invalid or expired verification link. Please resend verification email.",
+        message:
+          "Invalid or expired verification link. Please resend verification email.",
       });
     }
 
@@ -143,7 +149,6 @@ export const verify = async (req, res) => {
       success: true,
       message: "Email verified successfully. You can now login.",
     });
-
   } catch (error) {
     console.error("VERIFY ERROR:", error);
 
@@ -156,10 +161,6 @@ export const verify = async (req, res) => {
     });
   }
 };
-
-
-
-
 
 
 export const reVerify = async (req, res) => {
@@ -193,7 +194,7 @@ export const reVerify = async (req, res) => {
       throw new Error("SECRET_KEY or FRONTEND_URL is missing");
     }
 
-    // Generate new token
+    // Generate new verification token
     const verificationToken = jwt.sign(
       { id: user._id },
       process.env.SECRET_KEY,
@@ -205,19 +206,33 @@ export const reVerify = async (req, res) => {
     const verificationLink =
       `${frontendURL}/verify-email/${verificationToken}`;
 
-    // Save old token in case email sending fails
     const oldToken = user.token;
 
     user.token = verificationToken;
     await user.save();
 
-    // Send verification email
-    const emailSent = await verifyEmail(
-      user.email,
-      verificationLink
-    );
+    try {
+      // Send using BREVO API
+      const emailResponse = await sendVerificationEmail(
+        user.email,
+        verificationLink
+      );
 
-    if (!emailSent) {
+      console.log("Brevo re-verification response:", emailResponse);
+
+      return res.status(200).json({
+        success: true,
+        emailSent: true,
+        message: "Verification email sent successfully.",
+      });
+
+    } catch (emailError) {
+      console.error(
+        "BREVO REVERIFY ERROR:",
+        emailError.response?.data || emailError.message
+      );
+
+      // Restore old token if email fails
       user.token = oldToken;
       await user.save();
 
@@ -228,12 +243,6 @@ export const reVerify = async (req, res) => {
       });
     }
 
-    return res.status(200).json({
-      success: true,
-      emailSent: true,
-      message: "Verification email sent successfully.",
-    });
-
   } catch (error) {
     console.error("REVERIFY ERROR:", error);
 
@@ -243,9 +252,6 @@ export const reVerify = async (req, res) => {
     });
   }
 };
-
-
-
 
 
 export const login = async (req, res) => {
@@ -280,7 +286,7 @@ export const login = async (req, res) => {
     // 3. Check password
     const isPasswordValid = await bcrypt.compare(
       password,
-      existingUser.password
+      existingUser.password,
     );
 
     if (!isPasswordValid) {
@@ -316,13 +322,13 @@ export const login = async (req, res) => {
     const accessToken = jwt.sign(
       { id: existingUser._id },
       process.env.SECRET_KEY,
-      { expiresIn: "1d" }
+      { expiresIn: "1d" },
     );
 
     const refreshToken = jwt.sign(
       { id: existingUser._id },
       process.env.SECRET_KEY,
-      { expiresIn: "10d" }
+      { expiresIn: "10d" },
     );
 
     // 8. Create session
@@ -354,7 +360,6 @@ export const login = async (req, res) => {
       accessToken,
       refreshToken,
     });
-
   } catch (error) {
     console.error("LOGIN ERROR:", error);
 
@@ -364,7 +369,6 @@ export const login = async (req, res) => {
     });
   }
 };
-
 
 export const logout = async (req, res) => {
   try {
@@ -412,7 +416,6 @@ export const forgotPassword = async (req, res) => {
     });
   }
 };
-
 
 export const verifyOTP = async (req, res) => {
   try {
@@ -466,7 +469,6 @@ export const verifyOTP = async (req, res) => {
       success: true,
       message: "OTP verified successfully",
     });
-
   } catch (error) {
     console.error("VERIFY OTP ERROR:", error);
 
@@ -476,7 +478,6 @@ export const verifyOTP = async (req, res) => {
     });
   }
 };
-
 
 export const changePassword = async (req, res) => {
   try {

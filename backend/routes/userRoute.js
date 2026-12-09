@@ -1,5 +1,5 @@
 import express from "express"
-import {allUsers, changePassword,forgotPassword,getUserById,login, logout, register, reVerify,verifyEmail, updateUser, verify, verifyOTP} from "../controllers/userController.js"
+import {allUsers, changePassword,forgotPassword,getUserById,login, logout, register, reVerify, updateUser, verify, verifyOTP} from "../controllers/userController.js"
 import isAuthenticated  from "../middlewares/isAuthenticated.js"
 import {singleUpload} from "../middlewares/multer.js"
 import isAdmin from "../middlewares/isAdmin.js"
