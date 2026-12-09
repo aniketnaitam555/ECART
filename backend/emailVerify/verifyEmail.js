@@ -1,39 +1,63 @@
+
 import nodemailer from "nodemailer";
 import "dotenv/config";
 
-export const verifyEmail = (token,email) => {
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.MAIL_USER,
-      pass: process.env.MAIL_PASSWORD,
-    },
-  });
-const mailConfigurations = {
-  // It should be a string of sender/server email
-  from:process.env.MAIL_USER,
+export const verifyEmail = async (token, email) => {
+  try {
+    if (!process.env.MAIL_USER || !process.env.MAIL_PASSWORD) {
+      throw new Error("Email credentials are missing");
+    }
 
-  to:email, //a2zcart11@gmail.com
+    const frontendURL = process.env.FRONTEND_URL;
 
-  // Subject of Email
-  subject: "Email Verification",
+    if (!frontendURL) {
+      throw new Error("FRONTEND_URL is missing");
+    }
 
-  // This would be the text of email body
-  text: `Hi! There, You have recently visited 
-           our website and entered your email.
-           Please follow the given link to verify your email
-           http://localhost:5173/verify/${token} 
-           Thanks`,
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.MAIL_USER,
+        pass: process.env.MAIL_PASSWORD,
+      },
+    });
+
+    const verificationLink =
+      `${frontendURL.replace(/\/$/, "")}/verify/${token}`;
+
+    const mailConfigurations = {
+      from: `"ECART Support" <${process.env.MAIL_USER}>`,
+      to: email,
+      subject: "Verify Your ECART Email Address",
+
+      text: `Welcome to ECART! Please verify your email using this link: ${verificationLink}`,
+
+      html: `
+        <div style="font-family: Arial; padding: 25px;">
+          <h2>Welcome to ECART!</h2>
+          <p>Thank you for registering with us.</p>
+          <p>Please click below to verify your email address.</p>
+
+          <a href="${verificationLink}"
+             style="background:#2563eb;color:white;padding:12px 20px;
+             text-decoration:none;border-radius:5px;">
+             Verify Email
+          </a>
+
+          <p>This verification link expires in 24 hours.</p>
+          <p>Thank you,<br/>ECART Team</p>
+        </div>
+      `,
+    };
+
+    const info = await transporter.sendMail(mailConfigurations);
+
+    console.log("Verification Email Sent:", info.messageId);
+
+    return info;
+
+  } catch (error) {
+    console.error("VERIFY EMAIL ERROR:", error.message);
+    throw error;
+  }
 };
-
-transporter.sendMail(mailConfigurations, function (error, info) {
-  if (error) throw Error(error);
-  console.log("Email Sent Successfully");
-  console.log(info);
-});
-
-};
-
-
-
-

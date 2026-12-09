@@ -9,19 +9,24 @@ export const register = async (req, res) => {
   try {
     const { firstName, lastName, password } = req.body;
     const email = req.body.email?.trim().toLowerCase();
-    
+
     if (!firstName || !lastName || !email || !password) {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
       });
     }
+    if (!process.env.SECRET_KEY) {
+      throw new Error("SECRET_KEY is missing");
+    }
 
     const user = await User.findOne({ email });
     if (user) {
       return res.status(400).json({
         success: false,
-        message: "User already exist",
+        message: user.isVerified
+          ? "User already exists. Please login."
+          : "Account already registered. Please resend verification email.",
       });
     }
     // hashed password before user password saved
@@ -32,25 +37,33 @@ export const register = async (req, res) => {
       lastName,
       email,
       password: hashedPassword,
+      isVerified: false,
     });
     // token generated before user save in email
     const token = jwt.sign({ id: newUser._id }, process.env.SECRET_KEY, {
       expiresIn: "1d",
     });
+    newUser.token = token;
+    await newUser.save();
+
     verifyEmail(token, email); //send email here
     newUser.token = token;
-
     await newUser.save();
+    // IMPORTANT: Wait until the email is sent
+    await verifyEmail(token, email);
 
     return res.status(201).json({
       success: true,
-      message: "User registered Successfully ",
-      user: newUser,
+      message:
+        "Registration successful! Please check your email to verify your account.",
     });
   } catch (error) {
+    console.error("REGISTER ERROR:", error);
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message:
+        "Registration completed or pending, but verification email could not be sent. Please try resending it.",
     });
   }
 };
@@ -60,7 +73,7 @@ export const verify = async (req, res) => {
     const authHeader = req.headers.authorization; // header in postman with auth required
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      res.status(400).json({
+      return res.status(400).json({
         success: false,
         message: "Authorization token is missing or invalid",
       });
@@ -106,29 +119,52 @@ export const verify = async (req, res) => {
 
 export const reVerify = async (req, res) => {
   try {
-    const { email } = req.body;
+   const email = req.body.email?.trim().toLowerCase();
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+
     const user = await User.findOne({ email });
+
     if (!user) {
       return res.status(400).json({
         success: false,
         message: "User not found",
       });
     }
-    const token = jwt.sign({ id: user._id }, process.env.SECRET_KEY, {
-      expiresIn: "1d",
-    });
-    verifyEmail(token, email);
+ if (user.isVerified) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is already verified",
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.SECRET_KEY,
+      { expiresIn: "1d" }
+    );
+
     user.token = token;
     await user.save();
+
+    await verifyEmail(token, email);
+
     return res.status(200).json({
       success: true,
-      messgae: "Verification email send again successfully",
-      token: user.token,
+      message: "Verification email sent successfully",
     });
+
   } catch (error) {
+    console.error("REVERIFY ERROR:", error);
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to send verification email",
     });
   }
 };
