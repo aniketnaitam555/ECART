@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-const API = `${import.meta.env.VITE_API_URL}/user`;
+const API = `${import.meta.env.VITE_API_URL}`;
 
 const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -44,40 +44,37 @@ const Signup = () => {
   const submitHandler = async (e) => {
     e.preventDefault();
 
-     try {
+    try {
       setLoading(true);
 
-      const res = await axios.post(
-        `${API}/register`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "application/json",
-             withCredentials: true,
-          },
-        }
-      );
+      const res = await axios.post(`${API}/user/register`, formData, {
+        withCredentials: true,
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
       if (res.data.success) {
-        toast.success(res.data.message || "Registration successful! Please verify your email");
+        toast.success(
+          res.data.message ||
+            "Registration successful! Please verify your email",
+        );
 
         navigate("/login", {
           replace: true,
-          state: { email: formData.email,
-            needsVerification: true,
-           },
+          state: { email: formData.email, needsVerification: true },
         });
       } else {
         toast.error(res.data.message || "Signup failed");
       }
     } catch (error) {
       console.error("Signup error:", error);
-        console.error("SERVER RESPONSE:", error.response?.data);
+      console.error("SERVER RESPONSE:", error.response?.data);
 
       toast.error(
         error.response?.data?.message ||
           error.message ||
-          "Unable to register. Please try again."
+          "Unable to register. Please try again.",
       );
     } finally {
       setLoading(false);
@@ -175,11 +172,7 @@ const Signup = () => {
 
           {/* Signup Button */}
           <CardFooter className="flex flex-col gap-3">
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading}
-            >
+            <Button type="submit" className="w-full" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
