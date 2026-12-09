@@ -45,19 +45,15 @@ export const register = async (req, res) => {
       expiresIn: "1d",
     });
     newUser.token = token;
-    await newUser.save();
+await newUser.save();
 
-    verifyEmail(token, email); //send email here
-    newUser.token = token;
-    await newUser.save();
-    // IMPORTANT: Wait until the email is sent
-    await verifyEmail(token, email);
+// Send verification email only once
+await verifyEmail(token, email);
 
-    return res.status(201).json({
-      success: true,
-      message:
-        "Registration successful! Please check your email to verify your account.",
-    });
+return res.status(201).json({
+  success: true,
+  message: "Registration successful! Please check your email.",
+});
   } catch (error) {
     console.error("REGISTER ERROR:", error);
 
