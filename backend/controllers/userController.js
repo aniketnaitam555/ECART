@@ -20,11 +20,12 @@ export const register = async (req, res) => {
       throw new Error("SECRET_KEY is missing");
     }
 
-    const user = await User.findOne({ email });
-    if (user) {
+      const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
       return res.status(400).json({
         success: false,
-        message: user.isVerified
+        message: existingUser.isVerified
           ? "User already exists. Please login."
           : "Account already registered. Please resend verification email.",
       });
@@ -119,7 +120,7 @@ export const verify = async (req, res) => {
 
 export const reVerify = async (req, res) => {
   try {
-   const email = req.body.email?.trim().toLowerCase();
+    const email = req.body.email?.trim().toLowerCase();
 
     if (!email) {
       return res.status(400).json({
@@ -136,18 +137,16 @@ export const reVerify = async (req, res) => {
         message: "User not found",
       });
     }
- if (user.isVerified) {
+    if (user.isVerified) {
       return res.status(400).json({
         success: false,
         message: "Email is already verified",
       });
     }
 
-    const token = jwt.sign(
-      { id: user._id },
-      process.env.SECRET_KEY,
-      { expiresIn: "1d" }
-    );
+    const token = jwt.sign({ id: user._id }, process.env.SECRET_KEY, {
+      expiresIn: "1d",
+    });
 
     user.token = token;
     await user.save();
@@ -158,7 +157,6 @@ export const reVerify = async (req, res) => {
       success: true,
       message: "Verification email sent successfully",
     });
-
   } catch (error) {
     console.error("REVERIFY ERROR:", error);
 
@@ -215,7 +213,8 @@ export const login = async (req, res) => {
     if (!existingUser.isVerified) {
       return res.status(403).json({
         success: false,
-        message: "Verify your account then login",
+        needsVerification: true,
+        message: "Please verify your email before login.",
       });
     }
 

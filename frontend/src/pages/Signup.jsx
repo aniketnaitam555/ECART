@@ -1,6 +1,7 @@
-
+import axios from "axios";
+import { toast } from "sonner";
+import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,11 +13,9 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
 import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import axios from "axios";
+
+const API = `${import.meta.env.VITE_API_URL}/user`;
 
 const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -45,13 +44,11 @@ const Signup = () => {
   const submitHandler = async (e) => {
     e.preventDefault();
 
-    if (loading) return;
+     try {
+      setLoading(true);
 
-    setLoading(true);
-
-    try {
       const res = await axios.post(
-        `${import.meta.env.VITE_API_URL}/user/register`,
+        `${API}/register`,
         formData,
         {
           headers: {
@@ -61,21 +58,25 @@ const Signup = () => {
       );
 
       if (res.data.success) {
-        toast.success(res.data.message || "Account created successfully!");
+        toast.success(res.data.message || "Registration successful! Please verify your email");
 
-        navigate("/verify", {
-          state: { email: formData.email },
+        navigate("/login", {
+          replace: true,
+          state: { email: formData.email,
+            needsVerification: true,
+           },
         });
       } else {
         toast.error(res.data.message || "Signup failed");
       }
     } catch (error) {
       console.error("Signup error:", error);
+        console.error("SERVER RESPONSE:", error.response?.data);
 
       toast.error(
         error.response?.data?.message ||
           error.message ||
-          "Something went wrong during signup"
+          "Unable to register. Please try again."
       );
     } finally {
       setLoading(false);

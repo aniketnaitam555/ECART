@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -64,7 +63,7 @@ export const Login = () => {
         },
         {
           withCredentials: true,
-        }
+        },
       );
 
       console.log("Login Response:", res.data);
@@ -74,10 +73,7 @@ export const Login = () => {
         dispatch(setUser(res.data.user));
 
         // Store access token
-        localStorage.setItem(
-          "accessToken",
-          res.data.accessToken
-        );
+        localStorage.setItem("accessToken", res.data.accessToken);
 
         toast.success(res.data.message || "Login successful");
 
@@ -85,26 +81,27 @@ export const Login = () => {
       } else {
         toast.error(res.data.message || "Login failed");
       }
-
     } catch (error) {
-      console.log("Login Error:", error);
-      console.log("Error Status:", error.response?.status);
-      console.log("Error Data:", error.response?.data);
+      if (
+        error.response?.status === 403 &&
+        error.response?.data?.needsVerification
+      ) {
+        toast.error("Please verify your email first.");
 
-      toast.error(
-        error.response?.data?.message || "Login failed"
-      );
+        navigate("/reverify", {
+          state: { email: formData.email },
+        });
 
-    } finally {
-      setLoading(false);
+        return;
+      }
+
+      toast.error(error.response?.data?.message || "Login failed");
     }
   };
 
   return (
     <div className="flex justify-center items-center min-h-screen bg-pink-200">
-
       <Card className="w-full max-w-sm">
-
         <CardHeader>
           <CardTitle>Login to your account</CardTitle>
 
@@ -115,7 +112,6 @@ export const Login = () => {
 
         <CardContent>
           <form onSubmit={submitHandler} className="flex flex-col gap-3">
-
             <div className="grid gap-2">
               <Label htmlFor="email">Email</Label>
 
@@ -131,11 +127,9 @@ export const Login = () => {
             </div>
 
             <div className="grid gap-2">
-
               <Label htmlFor="password">Password</Label>
 
               <div className="relative">
-
                 <Input
                   id="password"
                   name="password"
@@ -157,15 +151,10 @@ export const Login = () => {
                     className="w-5 h-5 text-gray-700 absolute right-5 top-2.5 cursor-pointer"
                   />
                 )}
-
               </div>
             </div>
 
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full"
-            >
+            <Button type="submit" disabled={loading} className="w-full">
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -175,12 +164,10 @@ export const Login = () => {
                 "Login"
               )}
             </Button>
-
           </form>
         </CardContent>
 
         <CardFooter className="flex-col gap-2">
-
           <p className="text-gray-700 text-sm">
             Don't have an account?{" "}
             <Link
@@ -190,9 +177,7 @@ export const Login = () => {
               Signup
             </Link>
           </p>
-
         </CardFooter>
-
       </Card>
     </div>
   );
