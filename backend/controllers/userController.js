@@ -202,21 +202,22 @@ export const reVerify = async (req, res) => {
 };
 
 
+
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
     // 1. Validate input
-    if (!email || !password) {
+    if (!email?.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: "Email and Password are required",
       });
     }
 
-    const normalizedEmail = email.trim();
+    // 2. Find user
+    const normalizedEmail = email.trim().toLowerCase();
 
-    // 2. Find user (case-insensitive email search)
     const existingUser = await User.findOne({
       email: normalizedEmail,
     }).collation({
@@ -234,7 +235,7 @@ export const login = async (req, res) => {
     // 3. Check password
     const isPasswordValid = await bcrypt.compare(
       password,
-      existingUser.password,
+      existingUser.password
     );
 
     if (!isPasswordValid) {
@@ -257,7 +258,7 @@ export const login = async (req, res) => {
     if (existingUser.isBlocked) {
       return res.status(403).json({
         success: false,
-        message: "Your account has been blocked. Contact administrator.",
+        message: "Your account has been blocked.",
       });
     }
 
@@ -270,30 +271,29 @@ export const login = async (req, res) => {
     const accessToken = jwt.sign(
       { id: existingUser._id },
       process.env.SECRET_KEY,
-      { expiresIn: "1d" },
+      { expiresIn: "1d" }
     );
 
     const refreshToken = jwt.sign(
       { id: existingUser._id },
       process.env.SECRET_KEY,
-      { expiresIn: "10d" },
+      { expiresIn: "10d" }
     );
 
-    // 8. Update login status
-    existingUser.isLoggedIn = true;
-    await existingUser.save();
-
-    // 9. Remove previous session
+    // 8. Create session
     await Session.deleteMany({
       userId: existingUser._id,
     });
 
-    // 10. Create new session
     await Session.create({
       userId: existingUser._id,
     });
 
-    // 11. Remove sensitive fields from response
+    // 9. Update login status
+    existingUser.isLoggedIn = true;
+    await existingUser.save();
+
+    // 10. Safe user response
     const safeUser = existingUser.toObject();
 
     delete safeUser.password;
@@ -301,7 +301,7 @@ export const login = async (req, res) => {
     delete safeUser.otp;
     delete safeUser.otpExpiry;
 
-    // 12. Send response
+    // 11. Success response
     return res.status(200).json({
       success: true,
       message: `Welcome back ${existingUser.firstName}`,
@@ -309,6 +309,7 @@ export const login = async (req, res) => {
       accessToken,
       refreshToken,
     });
+
   } catch (error) {
     console.error("LOGIN ERROR:", error);
 
@@ -318,6 +319,7 @@ export const login = async (req, res) => {
     });
   }
 };
+
 
 export const logout = async (req, res) => {
   try {
