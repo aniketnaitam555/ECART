@@ -1,3 +1,4 @@
+
 import React from "react";
 
 import {
@@ -19,7 +20,7 @@ const FilterSidebar = ({
   selectedBrands = [],
   onBrandToggle,
 
-  priceRange,
+  priceRange = { min: 0, max: null },
   onPriceChange,
 
   maxPrice = 100000,
@@ -27,58 +28,95 @@ const FilterSidebar = ({
   onReset,
   onClose,
 }) => {
+  const safeMaxPrice = Number(maxPrice) || 0;
 
   return (
-    <aside className="w-full bg-white border border-gray-200 rounded-2xl p-5 shadow-sm h-fit">
+    <aside
+      className="
+        w-full min-w-0
+        bg-white
+        border border-gray-200
+        rounded-xl sm:rounded-2xl
+        p-3 sm:p-4 lg:p-5
+        shadow-sm
+      "
+    >
 
-      {/* Header */}
-      <div className="flex justify-between items-center pb-5 border-b border-gray-100">
+      {/* ================= HEADER ================= */}
 
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-gray-100">
+
+        <div className="flex items-center gap-2 min-w-0">
+
           <SlidersHorizontal
-            size={21}
-            className="text-green-600"
+            size={20}
+            className="text-green-600 shrink-0"
           />
 
-          <h2 className="text-lg font-bold text-gray-900">
+          <h2 className="text-base sm:text-lg font-bold text-gray-900">
             Filters
           </h2>
+
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
 
           <button
+            type="button"
             onClick={onReset}
-            className="flex items-center gap-1 text-sm text-green-600 font-semibold hover:text-green-800"
+            className="
+              flex items-center gap-1
+              text-xs sm:text-sm
+              text-green-600
+              font-semibold
+              hover:text-green-800
+              transition
+            "
           >
-            <RotateCcw size={15} />
+            <RotateCcw size={14} />
             Clear
           </button>
 
-          {/* Mobile Close Button */}
+          {/* MOBILE CLOSE */}
+
           <button
+            type="button"
             onClick={onClose}
-            className="lg:hidden text-gray-500 hover:text-red-500"
+            className="
+              lg:hidden
+              p-1.5
+              rounded-lg
+              text-gray-500
+              hover:bg-red-50
+              hover:text-red-500
+              transition
+            "
             aria-label="Close filters"
           >
-            <X size={22} />
+            <X size={21} />
           </button>
 
         </div>
       </div>
 
-      {/* Category Filter */}
-      <div className="py-6 border-b border-gray-100">
+      {/* ================= CATEGORY FILTER ================= */}
 
-        <div className="flex items-center gap-2 mb-5">
-          <Layers size={18} className="text-green-600" />
+      <div className="py-4 sm:py-5 border-b border-gray-100">
 
-          <h3 className="font-semibold text-gray-800">
+        <div className="flex items-center gap-2 mb-4">
+
+          <Layers
+            size={18}
+            className="text-green-600 shrink-0"
+          />
+
+          <h3 className="text-sm sm:text-base font-semibold text-gray-800">
             Categories
           </h3>
+
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
 
           {[
             "All",
@@ -87,138 +125,247 @@ const FilterSidebar = ({
 
             <label
               key={category}
-              className="flex items-center gap-3 cursor-pointer group"
+              className="
+                flex items-start gap-3
+                cursor-pointer
+                group
+                min-w-0
+              "
             >
+
               <input
                 type="radio"
                 name="category"
                 checked={selectedCategory === category}
                 onChange={() => onCategoryChange(category)}
-                className="w-4 h-4 accent-green-600 cursor-pointer"
+                className="
+                  w-4 h-4 mt-0.5
+                  accent-green-600
+                  cursor-pointer
+                  shrink-0
+                "
               />
 
               <span
-                className={`text-sm transition ${
-                  selectedCategory === category
-                    ? "text-green-700 font-semibold"
-                    : "text-gray-600 group-hover:text-green-600"
-                }`}
+                className={`
+                  text-xs sm:text-sm
+                  wrap-break-words
+                  transition-colors
+                  ${
+                    selectedCategory === category
+                      ? "text-green-700 font-semibold"
+                      : "text-gray-600 group-hover:text-green-600"
+                  }
+                `}
               >
                 {category}
               </span>
+
             </label>
 
           ))}
 
-        </div>
-      </div>
-
-      {/* Brand Filter */}
-      <div className="py-6 border-b border-gray-100">
-
-        <div className="flex items-center gap-2 mb-5">
-          <Tag size={18} className="text-green-600" />
-
-          <h3 className="font-semibold text-gray-800">
-            Brands
-          </h3>
-        </div>
-
-        <div className="space-y-3 max-h-48 overflow-y-auto">
-
-          {brands.length > 0 ? (
-            brands.map((brand) => (
-
-              <label
-                key={brand}
-                className="flex items-center gap-3 cursor-pointer group"
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedBrands.includes(brand)}
-                  onChange={() => onBrandToggle(brand)}
-                  className="w-4 h-4 accent-green-600 cursor-pointer"
-                />
-
-                <span className="text-sm text-gray-600 group-hover:text-green-600">
-                  {brand}
-                </span>
-              </label>
-
-            ))
-          ) : (
-            <p className="text-sm text-gray-400">
-              No brands available
+          {categories.length === 0 && (
+            <p className="text-xs text-gray-400">
+              No categories available
             </p>
           )}
 
         </div>
       </div>
 
-      {/* Price Filter */}
-      <div className="py-6">
+      {/* ================= BRAND FILTER ================= */}
 
-        <div className="flex items-center gap-2 mb-5">
-          <IndianRupee size={18} className="text-green-600" />
+      <div className="py-4 sm:py-5 border-b border-gray-100">
 
-          <h3 className="font-semibold text-gray-800">
-            Price Range
+        <div className="flex items-center gap-2 mb-4">
+
+          <Tag
+            size={18}
+            className="text-green-600 shrink-0"
+          />
+
+          <h3 className="text-sm sm:text-base font-semibold text-gray-800">
+            Brands
           </h3>
+
         </div>
 
-        {/* Minimum and Maximum */}
-        <div className="grid grid-cols-2 gap-3">
+        <div
+          className="
+            space-y-3
+            max-h-48 sm:max-h-56
+            overflow-y-auto
+            pr-1
+          "
+        >
 
-          {/* Minimum Price */}
-          <div>
-            <label className="text-xs text-gray-500 mb-2 block">
+          {brands.length > 0 ? (
+
+            brands.map((brand) => (
+
+              <label
+                key={brand}
+                className="
+                  flex items-start gap-3
+                  cursor-pointer
+                  group
+                  min-w-0
+                "
+              >
+
+                <input
+                  type="checkbox"
+                  checked={selectedBrands.includes(brand)}
+                  onChange={() => onBrandToggle(brand)}
+                  className="
+                    w-4 h-4 mt-0.5
+                    accent-green-600
+                    cursor-pointer
+                    shrink-0
+                  "
+                />
+
+                <span
+                  className="
+                    text-xs sm:text-sm
+                    text-gray-600
+                    wrap-break-words
+                    group-hover:text-green-600
+                    transition-colors
+                  "
+                >
+                  {brand}
+                </span>
+
+              </label>
+
+            ))
+
+          ) : (
+
+            <p className="text-xs sm:text-sm text-gray-400">
+              No brands available
+            </p>
+
+          )}
+
+        </div>
+      </div>
+
+      {/* ================= PRICE FILTER ================= */}
+
+      <div className="py-4 sm:py-5">
+
+        <div className="flex items-center gap-2 mb-4">
+
+          <IndianRupee
+            size={18}
+            className="text-green-600 shrink-0"
+          />
+
+          <h3 className="text-sm sm:text-base font-semibold text-gray-800">
+            Price Range
+          </h3>
+
+        </div>
+
+        {/* PRICE INPUTS */}
+
+        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+
+          {/* MINIMUM */}
+
+          <div className="min-w-0">
+
+            <label className="text-[10px] sm:text-xs text-gray-500 mb-2 block">
               Minimum (₹)
             </label>
 
             <input
               type="number"
               min="0"
-              value={priceRange.min}
+              value={priceRange.min ?? 0}
               onChange={(e) =>
                 onPriceChange("min", e.target.value)
               }
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500"
+              className="
+                w-full min-w-0
+                border border-gray-200
+                rounded-lg
+                px-2 sm:px-3
+                py-2
+                text-xs sm:text-sm
+                outline-none
+                focus:ring-2 focus:ring-green-500
+                focus:border-green-500
+              "
               placeholder="0"
             />
+
           </div>
 
-          {/* Maximum Price */}
-          <div>
-            <label className="text-xs text-gray-500 mb-2 block">
+          {/* MAXIMUM */}
+
+          <div className="min-w-0">
+
+            <label className="text-[10px] sm:text-xs text-gray-500 mb-2 block">
               Maximum (₹)
             </label>
 
             <input
               type="number"
               min="0"
-              value={priceRange.max ?? maxPrice}
+              value={priceRange.max ?? ""}
               onChange={(e) =>
                 onPriceChange("max", e.target.value)
               }
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-green-500"
-              placeholder="Maximum"
+              className="
+                w-full min-w-0
+                border border-gray-200
+                rounded-lg
+                px-2 sm:px-3
+                py-2
+                text-xs sm:text-sm
+                outline-none
+                focus:ring-2 focus:ring-green-500
+                focus:border-green-500
+              "
+              placeholder={String(safeMaxPrice)}
             />
+
           </div>
 
         </div>
 
-        <p className="text-xs text-gray-400 mt-3">
+        <p className="text-[10px] sm:text-xs text-gray-400 mt-3   wrap-break-words">
           Highest product price: ₹
-          {maxPrice.toLocaleString("en-IN")}
+          {safeMaxPrice.toLocaleString("en-IN")}
         </p>
 
       </div>
 
-      {/* Clear Filters Button */}
+      {/* ================= RESET BUTTON ================= */}
+
       <button
+        type="button"
         onClick={onReset}
-        className="w-full border border-green-600 text-green-600 py-3 rounded-xl font-semibold hover:bg-green-600 hover:text-white transition"
+        className="
+          w-full
+          flex items-center justify-center gap-2
+          border border-green-600
+          text-green-600
+          py-2.5 sm:py-3
+          rounded-xl
+          text-xs sm:text-sm
+          font-semibold
+          hover:bg-green-600
+          hover:text-white
+          active:scale-95
+          transition-all
+        "
       >
+        <RotateCcw size={15} />
         Reset All Filters
       </button>
 

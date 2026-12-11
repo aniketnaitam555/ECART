@@ -30,6 +30,8 @@ import ContactUs from "./pages/ContactUs";
 import { Toaster } from "sonner";
 import SpecialOffers from "./pages/SepcialOffers";
 import MyOrders from "./pages/MyOrders";
+import ForgotPassword from "./pages/ForgotPassword";
+
 const router = createBrowserRouter([
   // CUSTOMER HOME
   {
@@ -51,6 +53,11 @@ const router = createBrowserRouter([
     path: "/login",
     element: <Login />,
   },
+  {
+    path: "/forgot-password",
+    element: <ForgotPassword />,
+  },
+
   {
     path: "/verify",
     element: <Verify />,

@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { Session } from "../models/sessionModel.js";
 import { sendOTPMail } from "../emailVerification/sendOTPMail.js";
 import { sendVerificationEmail } from "../utils/sendEmail.js";
-
+import { randomInt } from "crypto";
 
 export const register = async (req, res) => {
   try {
@@ -410,43 +410,121 @@ export const logout = async (req, res) => {
 
 export const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-    const user = await User.findOne({ email });
-    if (!user) {
+    const email = req.body.email?.trim().toLowerCase();
+
+    if (!email) {
       return res.status(400).json({
         success: false,
-        message: "User not found",
+        message: "Email is required",
       });
     }
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); //10 mins
+
+    const user = await User.findOne({ email });
+
+    // Avoid revealing whether an email is registered.
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        message: "If this email is registered, an OTP will be sent.",
+      });
+    }
+
+    const otp = randomInt(100000, 1000000).toString();
+
     user.otp = otp;
-    user.otpExpiry = otpExpiry;
+    user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
 
     await user.save();
-    await sendOTPMail(otp, email);
+
+    await sendOTPMail(email, otp);
 
     return res.status(200).json({
       success: true,
-      message: "Otp sent to email successfully",
+      message: "OTP sent successfully to your registered email.",
     });
+
   } catch (error) {
+    console.error("Forgot Password Error:", error);
+
     return res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Unable to send OTP. Please try again.",
     });
   }
 };
 
 export const verifyOTP = async (req, res) => {
   try {
-    const { otp } = req.body;
     const email = req.params.email?.trim().toLowerCase();
+    const { otp } = req.body;
 
-    if (!otp) {
+    if (!email || !otp) {
       return res.status(400).json({
         success: false,
-        message: "OTP is required",
+        message: "Email and OTP are required",
+      });
+    }
+
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Invalid email or OTP",
+      });
+    }
+
+    if (!user.otp || user.otp !== String(otp).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid OTP",
+      });
+    }
+
+    if (!user.otpExpiry || user.otpExpiry.getTime() < Date.now()) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP expired. Please request a new OTP.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP verified successfully",
+    });
+
+  } catch (error) {
+    console.error("Verify OTP Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "OTP verification failed",
+    });
+  }
+};
+export const changePassword = async (req, res) => {
+  try {
+    const email = req.params.email?.trim().toLowerCase();
+    const { otp, newPassword, confirmPassword } = req.body;
+
+    if (!email || !otp || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required",
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least 8 characters",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Passwords do not match",
       });
     }
 
@@ -459,81 +537,40 @@ export const verifyOTP = async (req, res) => {
       });
     }
 
-    if (!user.otp || !user.otpExpiry) {
-      return res.status(400).json({
-        success: false,
-        message: "OTP not generated or already verified",
-      });
-    }
-
-    if (user.otpExpiry < new Date()) {
-      return res.status(400).json({
-        success: false,
-        message: "OTP expired. Please request a new OTP.",
-      });
-    }
-
-    if (String(otp).trim() !== String(user.otp)) {
+    if (!user.otp || user.otp !== String(otp).trim()) {
       return res.status(400).json({
         success: false,
         message: "Invalid OTP",
       });
     }
 
-    // OTP is for password recovery, not signup verification
-    user.otp = null;
-    user.otpExpiry = null;
+    if (!user.otpExpiry || user.otpExpiry.getTime() < Date.now()) {
+      return res.status(400).json({
+        success: false,
+        message: "OTP expired. Request a new OTP.",
+      });
+    }
+
+    // Your User model's pre-save hook should hash this password.
+    user.password = newPassword;
+
+    // Clear OTP after successful password reset.
+    user.otp = undefined;
+    user.otpExpiry = undefined;
 
     await user.save();
 
     return res.status(200).json({
       success: true,
-      message: "OTP verified successfully",
+      message: "Password changed successfully. Please login.",
     });
+
   } catch (error) {
-    console.error("VERIFY OTP ERROR:", error);
+    console.error("Change Password Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: error.message,
-    });
-  }
-};
-
-export const changePassword = async (req, res) => {
-  try {
-    const { newPassword, confirmPassword } = req.body;
-    const { email } = req.params;
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "user not found",
-      });
-    }
-    if (!newPassword || !confirmPassword) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
-    }
-    if (newPassword !== confirmPassword) {
-      return res.status(400).json({
-        success: false,
-        message: "Password do not match",
-      });
-    }
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    user.password = hashedPassword;
-    await user.save();
-    return res.status(200).json({
-      success: true,
-      message: "Password Successfully Changed",
-    });
-  } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
+      message: "Unable to change password",
     });
   }
 };
