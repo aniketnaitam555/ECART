@@ -101,116 +101,153 @@ const Signup = () => {
     }
   };
 
-  return (
-    <div className="flex justify-center items-center min-h-screen bg-pink-200 p-4">
-      <Card className="w-full max-w-sm shadow-xl">
-        <form onSubmit={submitHandler}>
-          <CardHeader>
-            <CardTitle>Create your account</CardTitle>
-            <CardDescription>
-              Enter the details below to create your account.
-            </CardDescription>
-          </CardHeader>
 
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="firstName">First Name</Label>
-                <Input
-                  id="firstName"
-                  name="firstName"
-                  type="text"
-                  placeholder="John"
-                  value={formData.firstName}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
+return (
+  <div className="flex min-h-screen w-full items-center justify-center bg-pink-200 px-4 py-6">
 
-              <div className="grid gap-2">
-                <Label htmlFor="lastName">Last Name</Label>
-                <Input
-                  id="lastName"
-                  name="lastName"
-                  type="text"
-                  placeholder="Doe"
-                  value={formData.lastName}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-            </div>
+    <Card className="w-full max-w-md bg-white border border-black rounded-3xl shadow-none">
+
+      <form onSubmit={submitHandler}>
+
+        <CardHeader className="space-y-2 px-6 pt-6">
+          <CardTitle className="text-xl sm:text-2xl font-semibold text-black">
+            Create your account
+          </CardTitle>
+
+          <CardDescription className="text-sm text-gray-700">
+            Enter the details below to create your account.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4 px-6">
+
+          {/* First Name and Last Name */}
+          <div className="grid grid-cols-2 gap-3">
 
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="firstName" className="text-black">
+                First Name
+              </Label>
+
               <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="john@example.com"
-                value={formData.email}
+                id="firstName"
+                name="firstName"
+                type="text"
+                placeholder="John"
+                value={formData.firstName}
                 onChange={handleChange}
                 required
+                className="h-11 bg-white border-gray-300"
               />
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="lastName" className="text-black">
+                Last Name
+              </Label>
 
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  placeholder="Create a password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  type={showPassword ? "text" : "password"}
-                  required
-                  minLength={6}
-                  className="pr-12"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
+              <Input
+                id="lastName"
+                name="lastName"
+                type="text"
+                placeholder="Doe"
+                value={formData.lastName}
+                onChange={handleChange}
+                required
+                className="h-11 bg-white border-gray-300"
+              />
             </div>
-          </CardContent>
 
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Please wait...
-                </>
-              ) : (
-                "Signup"
-              )}
-            </Button>
+          </div>
 
-            <p className="text-gray-700 text-sm text-center">
-              Already have an account?{" "}
-              <Link
-                to="/login"
-                className="hover:underline text-pink-600 font-medium"
+          {/* Email */}
+          <div className="grid gap-2">
+            <Label htmlFor="email" className="text-black">
+              Email
+            </Label>
+
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="john@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              className="h-11 bg-white border-gray-300"
+            />
+          </div>
+
+          {/* Password */}
+          <div className="grid gap-2">
+            <Label htmlFor="password" className="text-black">
+              Password
+            </Label>
+
+            <div className="relative">
+              <Input
+                id="password"
+                name="password"
+                placeholder="Create a password"
+                value={formData.password}
+                onChange={handleChange}
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                className="h-11 bg-white border-gray-300 pr-12"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                Login
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
-    </div>
-  );
+                {showPassword ? (
+                  <EyeOff className="w-5 h-5" />
+                ) : (
+                  <Eye className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+        </CardContent>
+
+        <CardFooter className="flex flex-col gap-4 px-6 pb-6">
+
+          <Button
+            type="submit"
+            className="w-full h-11 bg-black text-white hover:bg-gray-800 rounded-lg"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                Please wait...
+              </>
+            ) : (
+              "Signup"
+            )}
+          </Button>
+
+          <p className="text-gray-700 text-sm text-center">
+            Already have an account?{" "}
+            <Link
+              to="/login"
+              className="hover:underline text-pink-600 font-medium"
+            >
+              Login
+            </Link>
+          </p>
+
+        </CardFooter>
+
+      </form>
+    </Card>
+  </div>
+);
+
 };
 
 export default Signup;

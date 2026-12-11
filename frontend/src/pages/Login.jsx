@@ -117,97 +117,124 @@ const Login = () => {
     }
   };
 
-  return (
-    <div className="flex justify-center items-center min-h-screen bg-pink-200 px-4 py-8">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Login to your account</CardTitle>
-          <CardDescription>
-            Enter your email and password to login
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent>
-          <form onSubmit={submitHandler} className="flex flex-col gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+return (
+  <div className="flex min-h-screen w-full items-center justify-center bg-pink-200 px-4 py-8">
 
+    {/* Login Card */}
+    <Card className="w-full max-w-md bg-white border border-black rounded-3xl shadow-none">
+
+      <CardHeader className="space-y-2 px-6 pt-6 ">
+        <CardTitle className="text-xl sm:text-2xl font-semibold text-black">
+          Login to your account
+        </CardTitle>
+
+        <CardDescription className="text-sm sm:text-base text-gray-700">
+          Enter your email and password to login
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="px-6 ">
+        <form onSubmit={submitHandler} className="flex flex-col gap-5">
+
+          {/* Email */}
+          <div className="grid gap-2">
+            <Label htmlFor="email" className="text-black text-base">
+              Email
+            </Label>
+
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="john@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              autoComplete="email"
+              required
+              className="h-12 bg-white border-gray-300 text-black"
+            />
+          </div>
+
+          {/* Password */}
+          <div className="grid gap-2">
+            <Label htmlFor="password" className="text-black text-base">
+              Password
+            </Label>
+
+            <div className="relative">
               <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="john@example.com"
-                value={formData.email}
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                value={formData.password}
                 onChange={handleChange}
-                autoComplete="email"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                className="h-12 bg-white border-gray-300 text-black pr-12"
                 required
               />
-            </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  placeholder="Enter your password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  className="pr-12"
-                  required
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-2.5 text-gray-700"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex justify-end mt-2">
-              <Link
-                to="/forgot-password"
-                className="text-sm text-blue-600 hover:underline"
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-3 text-gray-700"
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                Forgot Password?
-              </Link>
+                {showPassword ? (
+                  <EyeOff className="w-5 h-5" />
+                ) : (
+                  <Eye className="w-5 h-5" />
+                )}
+              </button>
             </div>
+          </div>
 
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Please wait...
-                </>
-              ) : (
-                "Login"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="flex-col gap-2">
-          <p className="text-gray-700 text-sm">
-            Don't have an account?{" "}
-            <Link to="/signup" className="hover:underline text-pink-600">
-              Signup
+          {/* Forgot Password */}
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-sm sm:text-base text-blue-600 hover:underline"
+            >
+              Forgot Password?
             </Link>
-          </p>
-        </CardFooter>
-      </Card>
-    </div>
-  );
+          </div>
+
+          {/* Login Button */}
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full h-12 bg-black text-white hover:bg-gray-800 rounded-lg"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                Please wait...
+              </>
+            ) : (
+              "Login"
+            )}
+          </Button>
+
+        </form>
+      </CardContent>
+
+      <CardFooter className="flex justify-center pb-6 pt-3">
+        <p className="text-gray-700 text-sm sm:text-base text-center">
+          Don't have an account?{" "}
+          <Link
+            to="/signup"
+            className="hover:underline text-pink-600 font-medium"
+          >
+            Signup
+          </Link>
+        </p>
+      </CardFooter>
+
+    </Card>
+  </div>
+);
+
 };
 
 export default Login;
