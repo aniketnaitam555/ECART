@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -30,28 +29,37 @@ const allowedOrigins = [
   "http://localhost:5173",
   "https://thriving-scone-a5fb25.netlify.app",
   "https://ecart-ecommerce-clone.netlify.app",
-  process.env.FRONTEND_URL,
-].filter(Boolean);
+  ...(process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(",").map((url) =>
+        url.trim().replace(/\/$/, ""),
+      )
+    : []),
+];
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests without an Origin header (e.g. server-to-server)
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+const corsOptions = {
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
 
-      console.log("Blocked CORS Origin:", origin);
-      return callback(new Error("Not allowed by CORS"));
-    },
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
-);
+    console.error("Blocked CORS Origin:", origin);
 
-// Handle preflight requests
-app.options(/.*/, cors());
+    return callback(new Error("Not allowed by CORS: " + origin));
+  },
+
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+
+  allowedHeaders: ["Content-Type", "Authorization"],
+
+  credentials: true,
+
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+
+// Handle preflight requests with the same configuration
+app.options(/.*/, cors(corsOptions));
 
 // ------------------------------------
 // 2. BODY PARSING
@@ -65,7 +73,7 @@ app.use(express.urlencoded({ extended: true }));
 // ------------------------------------
 
 app.get("/", (req, res) => {
-  return res.status(200).json({
+  res.status(200).json({
     success: true,
     message: "ECART Backend API is running successfully",
     version: "2.0.0",
@@ -74,11 +82,11 @@ app.get("/", (req, res) => {
 });
 
 // ------------------------------------
-// 4. HEALTH CHECK ROUTE
+// 4. HEALTH CHECK
 // ------------------------------------
 
 app.get("/health", (req, res) => {
-  return res.status(200).json({
+  res.status(200).json({
     success: true,
     service: "ECART Backend",
     server: "running",
@@ -88,29 +96,21 @@ app.get("/health", (req, res) => {
 });
 
 // ------------------------------------
-// 5. DATABASE READINESS ROUTE
+// 5. DATABASE READINESS
 // ------------------------------------
 
 app.get("/ready", (req, res) => {
   const dbState = mongoose.connection.readyState;
 
-  const dbStatus = {
-    0: "disconnected",
-    1: "connected",
-    2: "connecting",
-    3: "disconnecting",
-  };
-
   if (dbState !== 1) {
     return res.status(503).json({
       success: false,
       server: "running",
-      database: dbStatus[dbState] || "unknown",
-      message: "MongoDB is not ready",
+      database: "not connected",
     });
   }
 
-  return res.status(200).json({
+  res.status(200).json({
     success: true,
     server: "running",
     database: "connected",
@@ -119,7 +119,7 @@ app.get("/ready", (req, res) => {
 });
 
 // ------------------------------------
-// 6. ECART API ROUTES
+// 6. API ROUTES
 // ------------------------------------
 
 app.use("/api/v1/user", userRoute);
@@ -135,12 +135,11 @@ app.use("/api/v1/newsletter", newsletterRoute);
 app.use("/api/v1/payment", paymentRoute);
 
 // ------------------------------------
-// 7. 404 ROUTE
-// Keep this after all API routes
+// 7. 404 HANDLER
 // ------------------------------------
 
 app.use((req, res) => {
-  return res.status(404).json({
+  res.status(404).json({
     success: false,
     message: `Route not found: ${req.method} ${req.originalUrl}`,
   });
@@ -157,14 +156,37 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
-  return res.status(500).json({
+  const status = err.message?.startsWith("Not allowed by CORS") ? 403 : 500;
+
+  res.status(status).json({
     success: false,
     message: err.message || "Internal Server Error",
   });
 });
 
 // ------------------------------------
-// 9. START EXPRESS SERVER
+// 9. CONNECT DATABASE
+// ------------------------------------
+
+const connectDatabase = async () => {
+  while (true) {
+    try {
+      await connectDB();
+
+      console.log("MongoDB connected successfully");
+      return;
+    } catch (error) {
+      console.error("MongoDB connection failed:", error.message);
+
+      console.log("Retrying MongoDB in 5 seconds...");
+
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+  }
+};
+
+// ------------------------------------
+// 10. START SERVER
 // ------------------------------------
 
 const server = app.listen(PORT, "0.0.0.0", () => {
@@ -176,26 +198,6 @@ const server = app.listen(PORT, "0.0.0.0", () => {
   console.log("DATABASE: /ready");
   console.log("--------------------------------");
 });
-
-// ------------------------------------
-// 10. CONNECT MONGODB
-// ------------------------------------
-
-const connectDatabase = async () => {
-  while (true) {
-    try {
-      await connectDB();
-
-      console.log("MongoDB connected successfully");
-      break;
-    } catch (error) {
-      console.error("MongoDB connection failed:", error.message);
-      console.log("Retrying MongoDB connection in 5 seconds...");
-
-      await new Promise((resolve) => setTimeout(resolve, 5000));
-    }
-  }
-};
 
 connectDatabase();
 
@@ -209,7 +211,6 @@ const shutdown = async (signal) => {
   server.close(async () => {
     try {
       await mongoose.disconnect();
-
       console.log("MongoDB disconnected");
       process.exit(0);
     } catch (error) {
