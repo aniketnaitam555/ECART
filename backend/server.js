@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 
 import connectDB from "./database/db.js";
 
+// Import routes
 import userRoute from "./routes/userRoute.js";
 import productRoute from "./routes/productRoute.js";
 import cartRoute from "./routes/cartRoute.js";
@@ -19,70 +20,62 @@ import newsletterRoute from "./routes/newsletterRoute.js";
 import paymentRoute from "./routes/paymentRoute.js";
 
 const app = express();
-
 const PORT = process.env.PORT || 5000;
 
-// ======================================
+// ------------------------------------
 // 1. CORS CONFIGURATION
-// ======================================
+// ------------------------------------
 
 const allowedOrigins = [
   "http://localhost:5173",
   "https://thriving-scone-a5fb25.netlify.app",
   "https://ecart-ecommerce-clone.netlify.app",
-];
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
+      // Allow requests without an Origin header (e.g. server-to-server)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      console.log("Blocked Origin:", origin);
-
-      return callback(
-        new Error("Not allowed by CORS")
-      );
+      console.log("Blocked CORS Origin:", origin);
+      return callback(new Error("Not allowed by CORS"));
     },
-
     credentials: true,
-
-    methods: [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
-
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-    ],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
-// ======================================
-// 2. BODY PARSERS
-// ======================================
+// Handle preflight requests
+app.options(/.*/, cors());
+
+// ------------------------------------
+// 2. BODY PARSING
+// ------------------------------------
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
+// ------------------------------------
+// 3. ROOT ROUTE
+// ------------------------------------
 
 app.get("/", (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
-    message: "ECART Backend API is running successfully 🚀",
+    message: "ECART Backend API is running successfully",
+    version: "2.0.0",
+    deployment: "ECART-NEW",
   });
 });
-// ======================================
-// 3. SERVER HEALTH CHECK
-// ======================================
 
-// Render Health Check Path: /health
+// ------------------------------------
+// 4. HEALTH CHECK ROUTE
+// ------------------------------------
 
 app.get("/health", (req, res) => {
   return res.status(200).json({
@@ -94,11 +87,9 @@ app.get("/health", (req, res) => {
   });
 });
 
-// ======================================
-// 4. DATABASE READINESS CHECK
-// ======================================
-
-// Check MongoDB connection separately.
+// ------------------------------------
+// 5. DATABASE READINESS ROUTE
+// ------------------------------------
 
 app.get("/ready", (req, res) => {
   const dbState = mongoose.connection.readyState;
@@ -127,31 +118,26 @@ app.get("/ready", (req, res) => {
   });
 });
 
-// ======================================
-// 5. API ROUTES
-// ======================================
+// ------------------------------------
+// 6. ECART API ROUTES
+// ------------------------------------
 
 app.use("/api/v1/user", userRoute);
-
 app.use("/api/v1/product", productRoute);
-
 app.use("/api/v1/cart", cartRoute);
 
 app.use("/api/v1/admin", adminRoute);
-
 app.use("/api/v1/admin", adminOrderRoute);
-
 app.use("/api/v1/admin", adminSalesRoute);
 
 app.use("/api/v1/order", orderRoute);
-
 app.use("/api/v1/newsletter", newsletterRoute);
-
 app.use("/api/v1/payment", paymentRoute);
 
-// ======================================
-// 6. 404 HANDLER
-// ======================================
+// ------------------------------------
+// 7. 404 ROUTE
+// Keep this after all API routes
+// ------------------------------------
 
 app.use((req, res) => {
   return res.status(404).json({
@@ -160,9 +146,9 @@ app.use((req, res) => {
   });
 });
 
-// ======================================
-// 7. GLOBAL ERROR HANDLER
-// ======================================
+// ------------------------------------
+// 8. GLOBAL ERROR HANDLER
+// ------------------------------------
 
 app.use((err, req, res, next) => {
   console.error("Backend Error:", err);
@@ -177,22 +163,23 @@ app.use((err, req, res, next) => {
   });
 });
 
-// ======================================
-// 8. START SERVER
-// ======================================
+// ------------------------------------
+// 9. START EXPRESS SERVER
+// ------------------------------------
 
 const server = app.listen(PORT, "0.0.0.0", () => {
   console.log("--------------------------------");
   console.log("ECART BACKEND STARTED");
   console.log(`PORT: ${PORT}`);
+  console.log("ROOT: /");
   console.log("HEALTH: /health");
   console.log("DATABASE: /ready");
   console.log("--------------------------------");
 });
 
-// ======================================
-// 9. CONNECT MONGODB
-// ======================================
+// ------------------------------------
+// 10. CONNECT MONGODB
+// ------------------------------------
 
 const connectDatabase = async () => {
   while (true) {
@@ -201,27 +188,20 @@ const connectDatabase = async () => {
 
       console.log("MongoDB connected successfully");
       break;
-
     } catch (error) {
-      console.error(
-        "MongoDB connection failed:",
-        error.message
-      );
-
+      console.error("MongoDB connection failed:", error.message);
       console.log("Retrying MongoDB connection in 5 seconds...");
 
-      await new Promise((resolve) =>
-        setTimeout(resolve, 5000)
-      );
+      await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
 };
 
 connectDatabase();
 
-// ======================================
-// 10. GRACEFUL SHUTDOWN
-// ======================================
+// ------------------------------------
+// 11. GRACEFUL SHUTDOWN
+// ------------------------------------
 
 const shutdown = async (signal) => {
   console.log(`${signal} received. Shutting down...`);
@@ -229,6 +209,7 @@ const shutdown = async (signal) => {
   server.close(async () => {
     try {
       await mongoose.disconnect();
+
       console.log("MongoDB disconnected");
       process.exit(0);
     } catch (error) {
