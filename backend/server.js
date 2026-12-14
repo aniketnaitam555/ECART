@@ -1,3 +1,4 @@
+
 import dotenv from "dotenv";
 dotenv.config();
 
@@ -19,7 +20,6 @@ import newsletterRoute from "./routes/newsletterRoute.js";
 import paymentRoute from "./routes/paymentRoute.js";
 
 const app = express();
-app.use(cors(corsOptions));
 const PORT = process.env.PORT || 5000;
 
 // ------------------------------------
@@ -38,8 +38,7 @@ const corsOptions = {
     }
 
     console.error("Blocked CORS Origin:", origin);
-
-    return callback(new Error(`Not allowed by CORS:  ${origin}` ));
+    return callback(new Error(`Not allowed by CORS: ${origin}`));
   },
 
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -51,13 +50,11 @@ const corsOptions = {
   optionsSuccessStatus: 204,
 };
 
+// Apply CORS before routes
 app.use(cors(corsOptions));
 
-// Handle preflight requests with the same configuration
-app.options(/.*/, cors(corsOptions));
-
 // ------------------------------------
-// 2. BODY PARSING middleware
+// 2. BODY PARSING
 // ------------------------------------
 
 app.use(express.json({ limit: "10mb" }));
@@ -151,7 +148,9 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
-  const status = err.message?.startsWith("Not allowed by CORS") ? 403 : 500;
+  const status = err.message?.startsWith("Not allowed by CORS")
+    ? 403
+    : 500;
 
   res.status(status).json({
     success: false,
@@ -167,14 +166,11 @@ const connectDatabase = async () => {
   while (true) {
     try {
       await connectDB();
-
       console.log("MongoDB connected successfully");
       return;
     } catch (error) {
       console.error("MongoDB connection failed:", error.message);
-
       console.log("Retrying MongoDB in 5 seconds...");
-
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
