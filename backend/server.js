@@ -19,6 +19,7 @@ import newsletterRoute from "./routes/newsletterRoute.js";
 import paymentRoute from "./routes/paymentRoute.js";
 
 const app = express();
+app.use(cors(corsOptions));
 const PORT = process.env.PORT || 5000;
 
 // ------------------------------------
@@ -27,13 +28,7 @@ const PORT = process.env.PORT || 5000;
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://thriving-scone-a5fb25.netlify.app",
-  "https://ecart-ecommerce-clone.netlify.app",
-  ...(process.env.FRONTEND_URL
-    ? process.env.FRONTEND_URL.split(",").map((url) =>
-        url.trim().replace(/\/$/, ""),
-      )
-    : []),
+  "https://ecart-ecommerce-clone-final.netlify.app",
 ];
 
 const corsOptions = {
@@ -44,7 +39,7 @@ const corsOptions = {
 
     console.error("Blocked CORS Origin:", origin);
 
-    return callback(new Error("Not allowed by CORS: " + origin));
+    return callback(new Error(`Not allowed by CORS:  ${origin}` ));
   },
 
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -62,7 +57,7 @@ app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
 // ------------------------------------
-// 2. BODY PARSING
+// 2. BODY PARSING middleware
 // ------------------------------------
 
 app.use(express.json({ limit: "10mb" }));
